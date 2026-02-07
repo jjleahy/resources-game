@@ -75,13 +75,18 @@ export function update(player, dt, gameTime) {
   // --- Hunger drain (constant) ---
   player.hunger -= HUNGER_DRAIN * dt;
 
-  // --- Energy drain (increases with latitude) ---
-  const biome = world.getBiome(player.y);
-  const energyDrain = ENERGY_BASE_DRAIN + Math.max(0, player.y) * biome.energyCoeff * ENERGY_Y_FACTOR;
-  player.energy -= energyDrain * dt;
+  // --- Energy drain (increases with latitude, but buildings ignore biome scaling) ---
+  const onBuilding = world.isBuildingTile(player.x, player.y);
+  if (onBuilding) {
+    player.energy -= ENERGY_BASE_DRAIN * dt;
+  } else {
+    const biome = world.getBiome(player.y);
+    const energyDrain = ENERGY_BASE_DRAIN + Math.max(0, player.y) * biome.energyCoeff * ENERGY_Y_FACTOR;
+    player.energy -= energyDrain * dt;
+  }
 
   // --- Shelter regen ---
-  if (world.isBuildingTile(player.x, player.y)) {
+  if (onBuilding) {
     player.energy += SHELTER_ENERGY_REGEN * dt;
   }
 
@@ -101,10 +106,12 @@ export function update(player, dt, gameTime) {
 
   // Spacebar: interact with faced tile
   if (input.justPressed('Space')) {
-    // Expend effort for action (multiplied by y-factor and energyCoeff)
-    const biome = world.getBiome(player.y);
-    const effortCost = ACTION_EFFORT_COST * Math.max(0, player.y) * biome.energyCoeff * ENERGY_Y_FACTOR;
-    player.energy -= effortCost;
+    // Expend effort for action (skip biome scaling inside buildings)
+    if (!onBuilding) {
+      const biome = world.getBiome(player.y);
+      const effortCost = ACTION_EFFORT_COST * Math.max(0, player.y) * biome.energyCoeff * ENERGY_Y_FACTOR;
+      player.energy -= effortCost;
+    }
 
     interact(player, tx, ty, gameTime);
   }
@@ -131,12 +138,15 @@ export function update(player, dt, gameTime) {
     }
   }
 
-  // X: plant seed on faced dirt tile (S conflicts with move-down)
+  // X: plant seed on faced dirt tile, or on road tiles inside buildings (greenhouse)
   if (input.justPressed('KeyX')) {
     const facedTile = world.getTile(tx, ty);
     if (player.seeds > 0 && facedTile === TILE.DIRT) {
       player.seeds--;
       world.setTile(tx, ty, TILE.TREE, TREE_HEALTH);
+    } else if (player.seeds > 0 && facedTile === TILE.ROAD && world.isBuildingTile(tx, ty)) {
+      player.seeds--;
+      world.setTile(tx, ty, TILE.GREENHOUSE, TREE_HEALTH);
     }
   }
 
@@ -162,8 +172,8 @@ export function update(player, dt, gameTime) {
 function interact(player, tx, ty, gameTime) {
   const tile = world.getTile(tx, ty);
 
-  if (tile === TILE.TREE) {
-    // Chop tree
+  if (tile === TILE.TREE || tile === TILE.GREENHOUSE) {
+    // Chop tree (or greenhouse tree)
     if (!player.chopTarget || player.chopTarget.tx !== tx || player.chopTarget.ty !== ty) {
       player.chopTarget = { tx, ty, hits: 1 };
     } else {
@@ -171,9 +181,10 @@ function interact(player, tx, ty, gameTime) {
     }
 
     if (player.chopTarget.hits >= TREE_HEALTH) {
-      // Tree falls - drop items (exclude player position)
-      world.setTile(tx, ty, TILE.DIRT);
-      const drops = world.computeTreeDrops(ty);
+      const isGreenhouse = tile === TILE.GREENHOUSE;
+      // Greenhouse trees restore road; natural trees become dirt
+      world.setTile(tx, ty, isGreenhouse ? TILE.ROAD : TILE.DIRT);
+      const drops = world.computeTreeDrops(ty, isGreenhouse);
       world.scatterDrops(tx, ty, drops, gameTime, player.x, player.y);
       player.chopTarget = null;
     }

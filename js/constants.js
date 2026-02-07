@@ -6,6 +6,7 @@ export const TILE = {
   ROUGH: 3,
   ROAD: 4,
   WALL: 5,
+  GREENHOUSE: 6,
 };
 
 // Item type IDs
@@ -49,9 +50,11 @@ export const WALL_HEALTH = 3;
 export const ROAD_COST = 1;
 export const WALL_COST = 2;
 
-// Tree yield: max(1, floor(BASE_YIELD / (1 + y * YIELD_DECAY)))
-export const BASE_YIELD = 4;
-export const YIELD_DECAY = 0.03;
+// Tree drops: expected items = max(MIN_EXPECTED, MAX_EXPECTED - Y_RATE * y)
+// Each item is independently 1/3 chance of apple, wood, or seed
+export const TREE_DROP_MAX_EXPECTED = 2.8;   // average items at y=0
+export const TREE_DROP_MIN_EXPECTED = 1.2;   // average items at y=100+
+export const TREE_DROP_Y_RATE = 0.016;       // decrease per y unit
 
 // Item decay (seconds) for items outside buildings
 export const ITEM_DECAY_TIME = 120;
@@ -83,6 +86,7 @@ export const TILE_COLORS = {
   [TILE.ROUGH]: '#6b5b45',
   [TILE.ROAD]:  '#c4a46c',
   [TILE.WALL]:  '#777777',
+  [TILE.GREENHOUSE]: '#c4a46c', // road-colored ground, tree drawn on top
 };
 
 // Biome ground color overrides (by biome index)

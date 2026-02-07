@@ -30,6 +30,7 @@ function groundColor(wx, wy, tileType) {
   if (tileType === TILE.OCEAN) return TILE_COLORS[TILE.OCEAN];
   if (tileType === TILE.ROAD) return TILE_COLORS[TILE.ROAD];
   if (tileType === TILE.WALL) return TILE_COLORS[TILE.WALL];
+  if (tileType === TILE.GREENHOUSE) return TILE_COLORS[TILE.GREENHOUSE];
   // For DIRT, TREE, ROUGH - use biome-specific ground color
   const bi = getBiomeIndex(wy);
   return BIOME_GROUND_COLORS[bi];
@@ -71,6 +72,11 @@ export function render(player, gameTime) {
       drawWall(sx, sy);
     } else if (tileType === TILE.ROAD) {
       drawRoad(sx, sy, wx, wy);
+    } else if (tileType === TILE.GREENHOUSE) {
+      // Road glow + tree on top
+      ctx.fillStyle = 'rgba(255, 220, 100, 0.15)';
+      ctx.fillRect(sx, sy, TILE_PX, TILE_PX);
+      drawTree(sx, sy, health);
     }
 
     // Ground items

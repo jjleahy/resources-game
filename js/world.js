@@ -1,7 +1,8 @@
 import {
   TILE, ITEM, CHUNK_SIZE, BIOMES, WORLD_SEED,
   TREE_HEALTH, WALL_HEALTH, BUILDING_SCAN_LIMIT,
-  BASE_YIELD, YIELD_DECAY, ITEM_DECAY_TIME,
+  TREE_DROP_MAX_EXPECTED, TREE_DROP_MIN_EXPECTED, TREE_DROP_Y_RATE,
+  ITEM_DECAY_TIME,
 } from './constants.js';
 
 // --- Seeded PRNG (Mulberry32) ---
@@ -159,7 +160,8 @@ export function isPassable(wx, wy) {
 // A road tile is a "building" tile if scanning in all 4 cardinal directions
 // each direction hits a wall before hitting any non-road tile (or scan limit).
 export function isBuildingTile(wx, wy) {
-  if (getTile(wx, wy) !== TILE.ROAD) return false;
+  const origin = getTile(wx, wy);
+  if (origin !== TILE.ROAD && origin !== TILE.GREENHOUSE) return false;
 
   const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]];
   for (const [dx, dy] of dirs) {
@@ -170,8 +172,8 @@ export function isBuildingTile(wx, wy) {
         found = true;
         break;
       }
-      if (tile !== TILE.ROAD) {
-        return false; // hit non-road before wall
+      if (tile !== TILE.ROAD && tile !== TILE.GREENHOUSE) {
+        return false; // hit non-interior tile before wall
       }
     }
     if (!found) return false; // scan limit reached without wall
@@ -180,14 +182,29 @@ export function isBuildingTile(wx, wy) {
 }
 
 // --- Tree chopping: compute drops ---
-export function computeTreeDrops(wy) {
-  const total = Math.max(1, Math.floor(BASE_YIELD / (1 + wy * YIELD_DECAY)));
-  // Split: roughly half apples, half wood, 1 seed
-  const seed = 1;
-  const remaining = Math.max(0, total - 1);
-  const apples = Math.ceil(remaining / 2);
-  const wood = Math.floor(remaining / 2);
-  return { apples, wood, seed };
+export function computeTreeDrops(wy, inBuilding = false) {
+  // Buildings (greenhouses) drop as if y=0
+  const effectiveY = inBuilding ? 0 : Math.max(0, wy);
+
+  // Expected items: linear from 2.8 at y=0 to 1.2 at y=100+
+  const expected = Math.max(TREE_DROP_MIN_EXPECTED,
+    TREE_DROP_MAX_EXPECTED - TREE_DROP_Y_RATE * effectiveY);
+
+  // Fractional part determines probability of rounding up vs down
+  const base = Math.floor(expected);
+  const frac = expected - base;
+  const totalItems = Math.random() < frac ? base + 1 : base;
+
+  // Each item is independently 1/3 apple, 1/3 wood, 1/3 seed
+  let apples = 0, wood = 0, seeds = 0;
+  for (let i = 0; i < totalItems; i++) {
+    const roll = Math.random();
+    if (roll < 1 / 3) apples++;
+    else if (roll < 2 / 3) wood++;
+    else seeds++;
+  }
+
+  return { apples, wood, seeds };
 }
 
 // Scatter items onto adjacent passable tiles, fallback to origin tile
@@ -205,7 +222,7 @@ export function scatterDrops(wx, wy, drops, now, excludeX = null, excludeY = nul
   const itemList = [];
   for (let i = 0; i < drops.apples; i++) itemList.push(ITEM.APPLE);
   for (let i = 0; i < drops.wood; i++) itemList.push(ITEM.WOOD);
-  for (let i = 0; i < drops.seed; i++) itemList.push(ITEM.SEED);
+  for (let i = 0; i < drops.seeds; i++) itemList.push(ITEM.SEED);
 
   let slotIdx = 0;
   for (const itemType of itemList) {
