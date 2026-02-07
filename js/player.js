@@ -3,6 +3,7 @@ import {
   MAX_HUNGER, MAX_ENERGY, MAX_STACK,
   HUNGER_DRAIN, ENERGY_BASE_DRAIN, ENERGY_Y_FACTOR,
   APPLE_HUNGER_RESTORE, SHELTER_ENERGY_REGEN,
+  MOVE_OFF_NONROAD_COST, ACTION_EFFORT_COST,
   TREE_HEALTH, WALL_HEALTH,
   ROAD_COST, WALL_COST,
 } from './constants.js';
@@ -42,15 +43,29 @@ export function update(player, dt, gameTime) {
   }
 
   if (dx !== 0 || dy !== 0) {
-    player.dir = { dx, dy };
-    const nx = player.x + dx;
-    const ny = player.y + dy;
-    if (world.isPassable(nx, ny)) {
-      player.x = nx;
-      player.y = ny;
+    // Shift + arrow = turn in place without moving
+    if (input.isDown('ShiftLeft') || input.isDown('ShiftRight')) {
+      player.dir = { dx, dy };
+    } else {
+      // Normal movement
+      player.dir = { dx, dy };
+      const nx = player.x + dx;
+      const ny = player.y + dy;
+      if (world.isPassable(nx, ny)) {
+        // Check if we're moving off a non-road tile and expend effort
+        const currentTile = world.getTile(player.x, player.y);
+        if (currentTile !== TILE.ROAD) {
+          const biome = world.getBiome(player.y);
+          const effortCost = MOVE_OFF_NONROAD_COST * Math.max(0, player.y) * biome.energyCoeff * ENERGY_Y_FACTOR;
+          player.energy -= effortCost;
+        }
 
-      // Auto-pickup items on the tile we moved onto
-      tryPickup(player, nx, ny);
+        player.x = nx;
+        player.y = ny;
+
+        // Auto-pickup items on the tile we moved onto
+        tryPickup(player, nx, ny);
+      }
     }
   }
 
@@ -86,12 +101,31 @@ export function update(player, dt, gameTime) {
 
   // Spacebar: interact with faced tile
   if (input.justPressed('Space')) {
+    // Expend effort for action (multiplied by y-factor and energyCoeff)
+    const biome = world.getBiome(player.y);
+    const effortCost = ACTION_EFFORT_COST * Math.max(0, player.y) * biome.energyCoeff * ENERGY_Y_FACTOR;
+    player.energy -= effortCost;
+
     interact(player, tx, ty, gameTime);
   }
 
-  // E: eat apple
+  // E: eat apple, or drop apple if hunger > 90 and space in front is navigable
   if (input.justPressed('KeyE')) {
-    if (player.apples > 0) {
+    const existing = world.getGroundItem(tx, ty);
+    // Check if we can drop: tile must be passable and NOT have an apple already
+    const canDrop = world.isPassable(tx, ty) && !(existing && existing.type === ITEM.APPLE);
+
+    if (player.hunger > 90 && canDrop) {
+      // Drop an apple in front of player
+      if (player.apples > 0) {
+        player.apples--;
+        // We already checked no apple exists, so just place it
+        if (!existing) {
+          world.setGroundItem(tx, ty, ITEM.APPLE, 1, gameTime);
+        }
+      }
+    } else if (player.apples > 0) {
+      // Eat apple
       player.apples--;
       player.hunger = Math.min(MAX_HUNGER, player.hunger + APPLE_HUNGER_RESTORE);
     }
@@ -137,10 +171,10 @@ function interact(player, tx, ty, gameTime) {
     }
 
     if (player.chopTarget.hits >= TREE_HEALTH) {
-      // Tree falls - drop items
+      // Tree falls - drop items (exclude player position)
       world.setTile(tx, ty, TILE.DIRT);
       const drops = world.computeTreeDrops(ty);
-      world.scatterDrops(tx, ty, drops, gameTime);
+      world.scatterDrops(tx, ty, drops, gameTime, player.x, player.y);
       player.chopTarget = null;
     }
   } else if (tile === TILE.ROUGH) {

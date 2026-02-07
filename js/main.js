@@ -70,7 +70,7 @@ function gameLoop(timestamp) {
 
   } else if (state === 'gameover') {
     // Check for restart
-    if (input.justPressed('Space')) {
+    if (input.justPressed('Enter')) {
       startGame();
     }
     input.endFrame();
@@ -109,7 +109,7 @@ function drawGameOver() {
 
   ctx.fillStyle = '#888';
   ctx.font = '16px monospace';
-  ctx.fillText('Press SPACE to restart', canvas.width / 2, canvas.height / 2 + 90);
+  ctx.fillText('Press ENTER to restart', canvas.width / 2, canvas.height / 2 + 90);
 }
 
 init();

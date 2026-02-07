@@ -30,20 +30,24 @@ export const MAX_STACK = 10;
 export const HUNGER_DRAIN = 0.4; // per second
 
 // Energy: base drain + y-scaled drain
-export const ENERGY_BASE_DRAIN = 0.3; // per second
+export const ENERGY_BASE_DRAIN = 0.1; // per second (reduced to 1/3 for slower time-based drain)
 export const ENERGY_Y_FACTOR = 0.01;  // multiplied by y and biome coeff
 
+// Effort costs
+export const MOVE_OFF_NONROAD_COST = 1.0; // energy cost for moving off non-road tile
+export const ACTION_EFFORT_COST = 2.0;    // energy cost for spacebar actions
+
 // Restoration
-export const APPLE_HUNGER_RESTORE = 25;
-export const SHELTER_ENERGY_REGEN = 2.0; // per second
+export const APPLE_HUNGER_RESTORE = 15;
+export const SHELTER_ENERGY_REGEN = 6.0; // per second (increased for faster regen)
 
 // Interaction
 export const TREE_HEALTH = 3;
 export const WALL_HEALTH = 3;
 
 // Building costs (wood)
-export const ROAD_COST = 2;
-export const WALL_COST = 3;
+export const ROAD_COST = 1;
+export const WALL_COST = 2;
 
 // Tree yield: max(1, floor(BASE_YIELD / (1 + y * YIELD_DECAY)))
 export const BASE_YIELD = 4;

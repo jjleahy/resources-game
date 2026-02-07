@@ -191,12 +191,16 @@ export function computeTreeDrops(wy) {
 }
 
 // Scatter items onto adjacent passable tiles, fallback to origin tile
-export function scatterDrops(wx, wy, drops, now) {
+export function scatterDrops(wx, wy, drops, now, excludeX = null, excludeY = null) {
   const adjacent = [
     [wx, wy - 1], [wx, wy + 1], [wx - 1, wy], [wx + 1, wy],
   ];
-  // Filter to passable tiles without existing items
-  const available = adjacent.filter(([x, y]) => isPassable(x, y) && !getGroundItem(x, y));
+  // Filter to passable tiles without existing items, and exclude player position
+  const available = adjacent.filter(([x, y]) =>
+    isPassable(x, y) &&
+    !getGroundItem(x, y) &&
+    !(x === excludeX && y === excludeY)
+  );
 
   const itemList = [];
   for (let i = 0; i < drops.apples; i++) itemList.push(ITEM.APPLE);

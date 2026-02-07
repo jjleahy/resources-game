@@ -31,7 +31,8 @@ function isGameKey(code) {
   return [
     'KeyW', 'KeyA', 'KeyS', 'KeyD',
     'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-    'Space', 'KeyE', 'KeyR', 'KeyF', 'KeyQ', 'KeyX',
+    'Space', 'KeyE', 'KeyR', 'KeyF', 'KeyQ', 'KeyX', 'Enter',
+    'ShiftLeft', 'ShiftRight',
   ].includes(code);
 }
 

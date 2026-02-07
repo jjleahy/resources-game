@@ -24,14 +24,17 @@ js/
 - **World**: Infinite procedurally generated map. y=0 is south (beach), +y goes north (colder, scarcer). Negative y is ocean. Chunks are 16x16 tiles.
 - **Tiles**: OCEAN, DIRT, TREE, ROUGH, ROAD (player-built), WALL (player-built)
 - **Items**: Apple (food), Wood (building material), Seed (plant trees)
-- **Two meters**: Hunger (constant drain, restored by apples) and Energy (drain scales with latitude, restored in shelters)
+- **Two meters**: Hunger (constant drain, restored by apples) and Energy (base drain + latitude scaling; restored in shelters; also expended when moving off non-road tiles or taking actions)
 - **Building detection**: A ROAD tile is a "building" tile if scanning in all 4 cardinal directions each hits a WALL before any non-ROAD tile
 - **Item decay**: Items on non-building tiles decay after 120 seconds
 
 ## Controls
 - WASD/Arrows: Move (grid-aligned, hold to repeat)
+- Shift+Arrows: Turn in place without moving
 - Space: Interact with faced tile (chop tree, clear rough, break wall/road)
-- E: Eat apple  |  X: Plant seed  |  R: Build road (2 wood)  |  F: Build wall (3 wood)
+- E: Eat apple (or drop apple in front if hunger > 90 and tile is clear)
+- X: Plant seed  |  R: Build road (1 wood)  |  F: Build wall (2 wood)
+- Enter: Restart after game over
 
 ## Important Patterns
 - Y-axis is flipped for rendering: world y+ is north (up), canvas y+ is down. Isolated in `worldToScreen()` in renderer.js.
